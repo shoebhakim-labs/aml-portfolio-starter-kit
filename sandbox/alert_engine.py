@@ -24,6 +24,7 @@ CASH_WINDOW_DAYS = 3
 VELOCITY_MULT = 3.0                  # x expected weekly turnover
 VELOCITY_WINDOW_DAYS = 7
 PASS_RATIO = 0.90                    # share of recent credits sent out
+PASS_CAP = 1.25                      # above this, money is drawing down older funds, not passing through
 PASS_WINDOW_DAYS = 5
 PASS_MIN_CREDITS = 100000
 
@@ -79,7 +80,7 @@ def passthrough(rows):
         start = day - timedelta(days=PASS_WINDOW_DAYS)
         credits = sum(x["credit"] for x in rows if start <= x["date"] <= day)
         debits = sum(x["debit"] for x in rows if start <= x["date"] <= day)
-        if credits >= PASS_MIN_CREDITS and debits >= PASS_RATIO * credits and day not in seen:
+        if credits >= PASS_MIN_CREDITS and PASS_RATIO * credits <= debits <= PASS_CAP * credits and day not in seen:
             seen.add(day)
             out.append("PASS-THROUGH: by %s, INR %s of INR %s credited in the last %d days has gone out (%.0f%%)"
                        % (day.date(), f"{debits:,.0f}", f"{credits:,.0f}", PASS_WINDOW_DAYS, 100 * debits / credits))
